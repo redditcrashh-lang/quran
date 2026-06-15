@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quran Mushaf — QCF1 &amp; QCF2 Glyph Viewer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f6f5f0;
+    --surface: #fffdf9;
+    --surface-soft: #f1efe7;
+    --border: #e7e2d6;
+    --border-strong: #d9d2c2;
+    --text-primary: #21261f;
+    --text-secondary: #6c7569;
+    --text-muted: #9aa195;
+    --accent: #1f6f54;
+    --accent-strong: #16523e;
+    --accent-soft: #e6f1ec;
+    --gold: #b8902f;
+    --gold-soft: #f7efdb;
+    --shadow-sm: 0 1px 2px rgba(33, 38, 31, 0.06);
+    --shadow-md: 0 6px 24px rgba(33, 38, 31, 0.08);
+    --radius: 12px;
+    --font-size: 32px;
+  }
+
+  html, body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  body { display: flex; flex-direction: column; }
+
+  /* ===================== TOP BAR ===================== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-shrink: 0;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, var(--accent), var(--accent-strong));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-soft);
+    font-size: 1.35rem;
+    font-family: 'UthmanicHafs', serif;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-name { font-family: 'Spectral', serif; font-weight: 600; font-size: 1.15rem; letter-spacing: 0.01em; }
+  .brand-sub { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .menu-toggle {
+    display: none;
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    cursor: pointer;
+    align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Search */
+  .search-wrap {
+    flex: 1;
+    max-width: 640px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.55rem 1.1rem;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .search-box:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    background: var(--surface);
+  }
+
+  .search-box svg { flex-shrink: 0; color: var(--text-muted); }
+
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.92rem;
+    font-family: inherit;
+    color: var(--text-primary);
+  }
+
+  .search-box input::placeholder { color: var(--text-muted); }
+
+  .search-clear {
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 0.15rem;
+    display: none;
+  }
+
+  .search-results {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0; right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    max-height: 420px;
+    overflow-y: auto;
+    display: none;
+    z-index: 250;
+  }
+
+  .search-results.open { display: block; }
+
+  .search-section-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 0.65rem 1rem 0.35rem;
+    font-weight: 600;
+  }
+
+  .search-result-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    cursor: pointer;
+    border-top: 1px solid var(--border);
+  }
+  .search-result-item:first-of-type { border-top: none; }
+  .search-result-item:hover { background: var(--accent-soft); }
+
+  .result-badge {
+    flex-shrink: 0;
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .result-text { flex: 1; min-width: 0; }
+  .result-title { font-size: 0.88rem; font-weight: 600; color: var(--text-primary); }
+  .result-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.1rem; }
+  .result-snippet {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-top: 0.2rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .search-empty {
+    padding: 1.25rem 1rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  /* Top bar actions */
+  .topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
+  .icon-btn {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface-soft); border-color: var(--border-strong); }
+  .icon-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
+
+  /* Settings panel */
+  .settings-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 1.5rem;
+    width: 300px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 1rem;
+    display: none;
+    flex-direction: column;
+    gap: 0.9rem;
+    z-index: 260;
+  }
+  .settings-panel.open { display: flex; }
+
+  .settings-row { display: flex; flex-direction: column; gap: 0.4rem; }
+  .settings-label {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-muted); font-weight: 600;
+  }
+
+  .settings-row select, .settings-row input[type="number"] {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.85rem;
+    font-family: inherit;
+  }
+
+  .settings-row.toggle-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .switch {
+    position: relative; width: 40px; height: 22px; flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider {
+    position: absolute; inset: 0; background: var(--border-strong);
+    border-radius: 999px; cursor: pointer; transition: background 0.15s;
+  }
+  .switch .slider::before {
+    content: ''; position: absolute; width: 16px; height: 16px;
+    left: 3px; top: 3px; background: #fff; border-radius: 50%;
+    transition: transform 0.15s; box-shadow: var(--shadow-sm);
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(18px); }
+
+  .fontsize-row { display: flex; align-items: center; justify-content: space-between; }
+  .fontsize-controls { display: flex; align-items: center; gap: 0.5rem; }
+  .fontsize-btn {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface-soft);
+    cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center;
+  }
+  .fontsize-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .fontsize-val { font-size: 0.82rem; color: var(--text-secondary); min-width: 44px; text-align: center; }
+
+  /* ===================== LAYOUT ===================== */
+  .layout {
+    display: flex;
+    flex: 1;
+    max-width: 1500px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 290px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: calc(100vh - 110px);
+    position: sticky;
+    top: 90px;
+  }
+
+  .sidebar-search { padding: 0.85rem; border-bottom: 1px solid var(--border); }
+  .sidebar-search input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--surface-soft);
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.85rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .sidebar-search input:focus { border-color: var(--accent); }
+
+  .surah-list { flex: 1; overflow-y: auto; padding: 0.4rem; }
+
+  .surah-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 0.15rem;
+  }
+  .surah-item:hover { background: var(--surface-soft); }
+  .surah-item.active { background: var(--accent-soft); }
+
+  .surah-badge {
+    width: 32px; height: 32px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--text-secondary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700;
+    border: 1px solid var(--border);
+  }
+  .surah-item.active .surah-badge {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .surah-info { flex: 1; min-width: 0; }
+  .surah-name-en { font-weight: 600; font-size: 0.88rem; color: var(--text-primary); }
+  .surah-name-ar {
+    font-family: 'UthmanicHafs', serif; font-size: 0.95rem; color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .surah-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.05rem; }
+
+  /* Main content */
+  .content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+
+  .content-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .page-info { font-size: 0.95rem; color: var(--text-secondary); }
+  .page-info strong { color: var(--text-primary); }
+  .page-info .surah-ar { font-family: 'UthmanicHafs', serif; font-size: 1.05rem; }
+
+  .pager { display: flex; align-items: center; gap: 0.5rem; }
+  .pager button {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .pager button:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .pager button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .pager input {
+    width: 56px; text-align: center; border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.45rem; font-family: inherit; font-size: 0.85rem;
+    background: var(--surface);
+  }
+
+  /* ===================== PAGE VIEWER ===================== */
+  .page-viewer { display: flex; flex-direction: column; align-items: center; gap: 1.25rem; }
+
+  .mushaf-page {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 2.25rem 3rem;
+    max-width: 880px;
+    width: 100%;
+  }
+
+  .mushaf-page::before, .mushaf-page::after,
+  .corner-tl, .corner-br { content: ''; }
+
+  .corner-tl, .corner-tr, .corner-bl, .corner-br {
+    position: absolute;
+    width: 26px; height: 26px;
+    border: 2px solid var(--gold);
+    opacity: 0.55;
+  }
+  .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; border-radius: 6px 0 0 0; }
+  .corner-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; border-radius: 0 6px 0 0; }
+  .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; border-radius: 0 0 0 6px; }
+  .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; border-radius: 0 0 6px 0; }
+
+  .page-header-line {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .surah-title {
+    font-family: 'UthmanicHafs', serif;
+    font-size: 1.9rem;
+    color: var(--accent-strong);
+    margin-bottom: 0.35rem;
+  }
+
+  .surah-title-sub {
+    font-family: 'Spectral', serif;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .bismillah {
+    font-family: 'UthmanicHafs', serif;
+    font-size: 1.5rem;
+    color: var(--accent-strong);
+    text-align: center;
+    margin-bottom: 1.6rem;
+    line-height: 2;
+  }
+
+  .mushaf-line {
+    display: flex;
+    justify-content: center;
+    direction: rtl;
+    font-size: var(--font-size);
+    line-height: 2.3;
+    margin-bottom: 0.45rem;
+    min-height: 1.2em;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.15rem;
+    color: var(--text-primary);
+  }
+
+  .word {
+    display: inline-block;
+    cursor: pointer;
+    padding: 0 2px;
+    border-radius: 4px;
+    position: relative;
+    transition: background 0.15s, color 0.15s;
+  }
+  .word:hover { background: var(--accent-soft); }
+  .word.highlight { background: var(--gold-soft); }
+
+  .word.loading {
+    font-family: 'UthmanicHafs', 'Scheherazade New', serif;
+    opacity: 0.55;
+  }
+
+  .word.verse-end {
+    font-family: 'UthmanicHafs', serif;
+    color: var(--gold);
+    margin: 0 0.2rem;
+    font-size: 0.85em;
+  }
+
+  .word-tooltip {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent-strong);
+    color: #fdfaf2;
+    padding: 0.4rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    margin-bottom: 0.4rem;
+    font-family: 'Inter', sans-serif;
+    box-shadow: var(--shadow-md);
+  }
+  .word:hover .word-tooltip { opacity: 1; }
+
+  .page-footer {
+    text-align: center;
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .footer-pill {
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  /* Translation panel */
+  .translation-panel {
+    max-width: 880px;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .translation-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-soft);
+  }
+  .translation-panel-title { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .translation-panel-source { font-size: 0.78rem; color: var(--text-muted); }
+
+  .translation-row {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .translation-row:last-child { border-bottom: none; }
+
+  .translation-verse-num {
+    flex-shrink: 0;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 700;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .translation-text { flex: 1; font-size: 0.98rem; line-height: 1.75; color: var(--text-primary); }
+  .translation-arabic {
+    font-family: 'UthmanicHafs', serif;
+    direction: rtl;
+    font-size: 1.35rem;
+    color: var(--accent-strong);
+    margin-bottom: 0.35rem;
+    line-height: 1.9;
+  }
+
+  /* ===================== STATES ===================== */
+  .loading-state, .error-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4rem; gap: 1rem; text-align: center; width: 100%;
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--text-secondary); font-size: 0.9rem; }
+  .error-icon { font-size: 2.5rem; opacity: 0.4; }
+  .error-text { color: var(--text-secondary); max-width: 380px; font-size: 0.9rem; }
+
+  /* Comparison */
+  .comparison-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    width: 100%;
+  }
+  .comparison-page {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 1.5rem 1.75rem;
+    position: relative;
+  }
+  .comparison-label {
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent-strong);
+  }
+
+  /* ===================== RESPONSIVE ===================== */
+  @media (max-width: 980px) {
+    .layout { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      height: auto;
+      max-height: 60vh;
+      position: static;
+      display: none;
+    }
+    .sidebar.open { display: flex; }
+    .menu-toggle { display: flex; }
+    .comparison-container { grid-template-columns: 1fr; }
+    .settings-panel { right: 1rem; left: 1rem; width: auto; }
+  }
+
+  @media (max-width: 640px) {
+    .topbar-inner { padding: 0.65rem 1rem; gap: 0.6rem; }
+    .brand-text { display: none; }
+    .layout { padding: 1rem 0.85rem; }
+    .mushaf-page { padding: 1.5rem 1.25rem; }
+    .translation-row { padding: 0.85rem 1rem; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle surah list">☰</button>
+    <a class="brand" href="#">
+      <span class="brand-mark">ق</span>
+      <span class="brand-text">
+        <span class="brand-name">Quran Mushaf</span>
+        <span class="brand-sub">QCF1 · QCF2 Glyphs</span>
+      </span>
+    </a>
+
+    <div class="search-wrap">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Search surah, verse (2:255), page, or a word in translation" autocomplete="off">
+        <button class="search-clear" id="searchClear" aria-label="Clear search">✕</button>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" id="settingsToggle" aria-label="Settings" title="Display settings">⚙</button>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-row">
+        <label class="settings-label">Glyph font</label>
+        <select id="fontVersion">
+          <option value="qcf2">QCF2 (2013) — Modern</option>
+          <option value="qcf1">QCF1 (2005) — Classic</option>
+          <option value="compare">Compare QCF1 vs QCF2</option>
+        </select>
+      </div>
+
+      <div class="settings-row">
+        <label class="settings-label">Translation</label>
+        <select id="translationSelect">
+          <option value="">Loading translations…</option>
+        </select>
+      </div>
+
+      <div class="settings-row toggle-row">
+        <label class="settings-label" style="margin:0;">Show translation</label>
+        <label class="switch">
+          <input type="checkbox" id="translationToggle" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="settings-row">
+        <label class="settings-label">Arabic font size</label>
+        <div class="fontsize-row">
+          <div class="fontsize-controls">
+            <button class="fontsize-btn" id="fontDecrease">−</button>
+            <span class="fontsize-val" id="fontSizeLabel">32px</span>
+            <button class="fontsize-btn" id="fontIncrease">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-search">
+      <input type="text" id="surahFilter" placeholder="Filter surahs…" autocomplete="off">
+    </div>
+    <div class="surah-list" id="surahList"></div>
+  </aside>
+
+  <main class="content">
+    <div class="content-toolbar">
+      <div class="page-info" id="pageInfo">Page <strong>1</strong> · <strong>Al-Fatihah</strong></div>
+      <div class="pager">
+        <button id="prevPageBtn">← Prev</button>
+        <input type="number" id="pageInput" min="1" max="604" value="1">
+        <button id="goPageBtn">Go</button>
+        <button id="nextPageBtn">Next →</button>
+      </div>
+    </div>
+
+    <div class="page-viewer" id="pageViewer">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <div class="loading-text">Loading the Quran…</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ============================================================
+// QURAN MUSHAF VIEWER — QCF1 / QCF2 glyphs + English translation
+// ============================================================
+
+const CDN_BASE = 'https://verses.quran.foundation';
+const API_BASE = 'https://api.quran.com/api/v4';
+
+// CDN font-folder names differ from our internal version keys
+const FONT_PATH_VERSION = { qcf1: 'v1', qcf2: 'v2' };
+
+let currentState = {
+  page: 1,
+  surah: 1,
+  fontVersion: 'qcf2',
+  fontSize: 32,
+  showTranslation: true,
+  translationId: null,
+  loadedFonts: new Set(),
+  currentVerses: [],
+  highlightVerseKey: null
+};
+
+// ---------------------------------------------------------------
+// Surah metadata (114 chapters)
+// ---------------------------------------------------------------
+const surahNames = [
+  { id: 1, name: "Al-Fatihah", arabic: "الفاتحة", verses: 7, pages: [1,1], type: "Makkah" },
+  { id: 2, name: "Al-Baqarah", arabic: "البقرة", verses: 286, pages: [2,49], type: "Madinah" },
+  { id: 3, name: "Aal-E-Imran", arabic: "آل عمران", verses: 200, pages: [50,76], type: "Madinah" },
+  { id: 4, name: "An-Nisa", arabic: "النساء", verses: 176, pages: [77,106], type: "Madinah" },
+  { id: 5, name: "Al-Ma'idah", arabic: "المائدة", verses: 120, pages: [106,127], type: "Madinah" },
+  { id: 6, name: "Al-An'am", arabic: "الأنعام", verses: 165, pages: [128,150], type: "Makkah" },
+  { id: 7, name: "Al-A'raf", arabic: "الأعراف", verses: 206, pages: [151,176], type: "Makkah" },
+  { id: 8, name: "Al-Anfal", arabic: "الأنفال", verses: 75, pages: [177,186], type: "Madinah" },
+  { id: 9, name: "At-Tawbah", arabic: "التوبة", verses: 129, pages: [187,207], type: "Madinah" },
+  { id: 10, name: "Yunus", arabic: "يونس", verses: 109, pages: [208,221], type: "Makkah" },
+  { id: 11, name: "Hud", arabic: "هود", verses: 123, pages: [221,235], type: "Makkah" },
+  { id: 12, name: "Yusuf", arabic: "يوسف", verses: 111, pages: [235,248], type: "Makkah" },
+  { id: 13, name: "Ar-Ra'd", arabic: "الرعد", verses: 43, pages: [249,255], type: "Madinah" },
+  { id: 14, name: "Ibrahim", arabic: "إبراهيم", verses: 52, pages: [255,261], type: "Makkah" },
+  { id: 15, name: "Al-Hijr", arabic: "الحجر", verses: 99, pages: [262,267], type: "Makkah" },
+  { id: 16, name: "An-Nahl", arabic: "النحل", verses: 128, pages: [267,281], type: "Makkah" },
+  { id: 17, name: "Al-Isra", arabic: "الإسراء", verses: 111, pages: [282,293], type: "Makkah" },
+  { id: 18, name: "Al-Kahf", arabic: "الكهف", verses: 110, pages: [293,304], type: "Makkah" },
+  { id: 19, name: "Maryam", arabic: "مريم", verses: 98, pages: [305,312], type: "Makkah" },
+  { id: 20, name: "Taha", arabic: "طه", verses: 135, pages: [312,321], type: "Makkah" },
+  { id: 21, name: "Al-Anbiya", arabic: "الأنبياء", verses: 112, pages: [322,331], type: "Makkah" },
+  { id: 22, name: "Al-Hajj", arabic: "الحج", verses: 78, pages: [332,341], type: "Madinah" },
+  { id: 23, name: "Al-Mu'minun", arabic: "المؤمنون", verses: 118, pages: [342,349], type: "Makkah" },
+  { id: 24, name: "An-Nur", arabic: "النور", verses: 64, pages: [350,359], type: "Madinah" },
+  { id: 25, name: "Al-Furqan", arabic: "الفرقان", verses: 77, pages: [359,366], type: "Makkah" },
+  { id: 26, name: "Ash-Shu'ara", arabic: "الشعراء", verses: 227, pages: [367,376], type: "Makkah" },
+  { id: 27, name: "An-Naml", arabic: "النمل", verses: 93, pages: [377,385], type: "Makkah" },
+  { id: 28, name: "Al-Qasas", arabic: "القصص", verses: 88, pages: [385,396], type: "Makkah" },
+  { id: 29, name: "Al-Ankabut", arabic: "العنكبوت", verses: 69, pages: [396,404], type: "Makkah" },
+  { id: 30, name: "Ar-Rum", arabic: "الروم", verses: 60, pages: [404,410], type: "Makkah" },
+  { id: 31, name: "Luqman", arabic: "لقمان", verses: 34, pages: [411,414], type: "Makkah" },
+  { id: 32, name: "As-Sajda", arabic: "السجدة", verses: 30, pages: [415,417], type: "Makkah" },
+  { id: 33, name: "Al-Ahzab", arabic: "الأحزاب", verses: 73, pages: [418,427], type: "Madinah" },
+  { id: 34, name: "Saba", arabic: "سبأ", verses: 54, pages: [428,434], type: "Makkah" },
+  { id: 35, name: "Fatir", arabic: "فاطر", verses: 45, pages: [434,440], type: "Makkah" },
+  { id: 36, name: "Ya-Sin", arabic: "يس", verses: 83, pages: [440,445], type: "Makkah" },
+  { id: 37, name: "As-Saffat", arabic: "الصافات", verses: 182, pages: [446,452], type: "Makkah" },
+  { id: 38, name: "Sad", arabic: "ص", verses: 88, pages: [453,458], type: "Makkah" },
+  { id: 39, name: "Az-Zumar", arabic: "الزمر", verses: 75, pages: [458,467], type: "Makkah" },
+  { id: 40, name: "Ghafir", arabic: "غافر", verses: 85, pages: [467,476], type: "Makkah" },
+  { id: 41, name: "Fussilat", arabic: "فصلت", verses: 54, pages: [477,482], type: "Makkah" },
+  { id: 42, name: "Ash-Shura", arabic: "الشورى", verses: 53, pages: [483,489], type: "Makkah" },
+  { id: 43, name: "Az-Zukhruf", arabic: "الزخرف", verses: 89, pages: [489,495], type: "Makkah" },
+  { id: 44, name: "Ad-Dukhan", arabic: "الدخان", verses: 59, pages: [496,498], type: "Makkah" },
+  { id: 45, name: "Al-Jathiya", arabic: "الجاثية", verses: 37, pages: [499,502], type: "Makkah" },
+  { id: 46, name: "Al-Ahqaf", arabic: "الأحقاف", verses: 35, pages: [502,506], type: "Makkah" },
+  { id: 47, name: "Muhammad", arabic: "محمد", verses: 38, pages: [507,510], type: "Madinah" },
+  { id: 48, name: "Al-Fath", arabic: "الفتح", verses: 29, pages: [511,515], type: "Madinah" },
+  { id: 49, name: "Al-Hujurat", arabic: "الحجرات", verses: 18, pages: [515,517], type: "Madinah" },
+  { id: 50, name: "Qaf", arabic: "ق", verses: 45, pages: [518,520], type: "Makkah" },
+  { id: 51, name: "Adh-Dhariyat", arabic: "الذاريات", verses: 60, pages: [520,523], type: "Makkah" },
+  { id: 52, name: "At-Tur", arabic: "الطور", verses: 49, pages: [523,525], type: "Makkah" },
+  { id: 53, name: "An-Najm", arabic: "النجم", verses: 62, pages: [526,528], type: "Makkah" },
+  { id: 54, name: "Al-Qamar", arabic: "القمر", verses: 55, pages: [528,531], type: "Makkah" },
+  { id: 55, name: "Ar-Rahman", arabic: "الرحمن", verses: 78, pages: [531,534], type: "Madinah" },
+  { id: 56, name: "Al-Waqi'a", arabic: "الواقعة", verses: 96, pages: [534,537], type: "Makkah" },
+  { id: 57, name: "Al-Hadid", arabic: "الحديد", verses: 29, pages: [537,541], type: "Madinah" },
+  { id: 58, name: "Al-Mujadila", arabic: "المجادلة", verses: 22, pages: [542,545], type: "Madinah" },
+  { id: 59, name: "Al-Hashr", arabic: "الحشر", verses: 24, pages: [545,548], type: "Madinah" },
+  { id: 60, name: "Al-Mumtahanah", arabic: "الممتحنة", verses: 13, pages: [549,551], type: "Madinah" },
+  { id: 61, name: "As-Saff", arabic: "الصف", verses: 14, pages: [551,552], type: "Madinah" },
+  { id: 62, name: "Al-Jumu'ah", arabic: "الجمعة", verses: 11, pages: [553,554], type: "Madinah" },
+  { id: 63, name: "Al-Munafiqun", arabic: "المنافقون", verses: 11, pages: [554,555], type: "Madinah" },
+  { id: 64, name: "At-Taghabun", arabic: "التغابن", verses: 18, pages: [556,557], type: "Madinah" },
+  { id: 65, name: "At-Talaq", arabic: "الطلاق", verses: 12, pages: [558,559], type: "Madinah" },
+  { id: 66, name: "At-Tahrim", arabic: "التحريم", verses: 12, pages: [560,561], type: "Madinah" },
+  { id: 67, name: "Al-Mulk", arabic: "الملك", verses: 30, pages: [562,564], type: "Makkah" },
+  { id: 68, name: "Al-Qalam", arabic: "القلم", verses: 52, pages: [564,566], type: "Makkah" },
+  { id: 69, name: "Al-Haqqah", arabic: "الحاقة", verses: 52, pages: [566,568], type: "Makkah" },
+  { id: 70, name: "Al-Ma'arij", arabic: "المعارج", verses: 44, pages: [568,570], type: "Makkah" },
+  { id: 71, name: "Nuh", arabic: "نوح", verses: 28, pages: [570,572], type: "Makkah" },
+  { id: 72, name: "Al-Jinn", arabic: "الجن", verses: 28, pages: [572,573], type: "Makkah" },
+  { id: 73, name: "Al-Muzzammil", arabic: "المزمل", verses: 20, pages: [574,575], type: "Makkah" },
+  { id: 74, name: "Al-Muddaththir", arabic: "المدثر", verses: 56, pages: [575,577], type: "Makkah" },
+  { id: 75, name: "Al-Qiyamah", arabic: "القيامة", verses: 40, pages: [577,578], type: "Makkah" },
+  { id: 76, name: "Al-Insan", arabic: "الإنسان", verses: 31, pages: [578,580], type: "Madinah" },
+  { id: 77, name: "Al-Mursalat", arabic: "المرسلات", verses: 50, pages: [580,581], type: "Makkah" },
+  { id: 78, name: "An-Naba", arabic: "النبأ", verses: 40, pages: [582,583], type: "Makkah" },
+  { id: 79, name: "An-Nazi'at", arabic: "النازعات", verses: 46, pages: [583,585], type: "Makkah" },
+  { id: 80, name: "'Abasa", arabic: "عبس", verses: 42, pages: [585,586], type: "Makkah" },
+  { id: 81, name: "At-Takwir", arabic: "التكوير", verses: 29, pages: [586,587], type: "Makkah" },
+  { id: 82, name: "Al-Infitar", arabic: "الإنفطار", verses: 19, pages: [587,587], type: "Makkah" },
+  { id: 83, name: "Al-Mutaffifin", arabic: "المطففين", verses: 36, pages: [588,589], type: "Makkah" },
+  { id: 84, name: "Al-Inshiqaq", arabic: "الإنشقاق", verses: 25, pages: [589,590], type: "Makkah" },
+  { id: 85, name: "Al-Buruj", arabic: "البروج", verses: 22, pages: [590,591], type: "Makkah" },
+  { id: 86, name: "At-Tariq", arabic: "الطارق", verses: 17, pages: [591,591], type: "Makkah" },
+  { id: 87, name: "Al-A'la", arabic: "الأعلى", verses: 19, pages: [591,592], type: "Makkah" },
+  { id: 88, name: "Al-Ghashiyah", arabic: "الغاشية", verses: 26, pages: [592,593], type: "Makkah" },
+  { id: 89, name: "Al-Fajr", arabic: "الفجر", verses: 30, pages: [593,594], type: "Makkah" },
+  { id: 90, name: "Al-Balad", arabic: "البلد", verses: 20, pages: [594,594], type: "Makkah" },
+  { id: 91, name: "Ash-Shams", arabic: "الشمس", verses: 15, pages: [595,595], type: "Makkah" },
+  { id: 92, name: "Al-Layl", arabic: "الليل", verses: 21, pages: [595,596], type: "Makkah" },
+  { id: 93, name: "Ad-Duha", arabic: "الضحى", verses: 11, pages: [596,596], type: "Makkah" },
+  { id: 94, name: "Ash-Sharh", arabic: "الشرح", verses: 8, pages: [596,597], type: "Makkah" },
+  { id: 95, name: "At-Tin", arabic: "التين", verses: 8, pages: [597,597], type: "Makkah" },
+  { id: 96, name: "Al-'Alaq", arabic: "العلق", verses: 19, pages: [597,597], type: "Makkah" },
+  { id: 97, name: "Al-Qadr", arabic: "القدر", verses: 5, pages: [598,598], type: "Makkah" },
+  { id: 98, name: "Al-Bayyinah", arabic: "البينة", verses: 8, pages: [598,599], type: "Madinah" },
+  { id: 99, name: "Az-Zilzal", arabic: "الزلزلة", verses: 8, pages: [599,599], type: "Madinah" },
+  { id: 100, name: "Al-'Adiyat", arabic: "العاديات", verses: 11, pages: [599,600], type: "Makkah" },
+  { id: 101, name: "Al-Qari'ah", arabic: "القارعة", verses: 11, pages: [600,600], type: "Makkah" },
+  { id: 102, name: "At-Takathur", arabic: "التكاثر", verses: 8, pages: [600,600], type: "Makkah" },
+  { id: 103, name: "Al-'Asr", arabic: "العصر", verses: 3, pages: [601,601], type: "Makkah" },
+  { id: 104, name: "Al-Humazah", arabic: "الهمزة", verses: 9, pages: [601,601], type: "Makkah" },
+  { id: 105, name: "Al-Fil", arabic: "الفيل", verses: 5, pages: [601,601], type: "Makkah" },
+  { id: 106, name: "Quraysh", arabic: "قريش", verses: 4, pages: [602,602], type: "Makkah" },
+  { id: 107, name: "Al-Ma'un", arabic: "الماعون", verses: 7, pages: [602,602], type: "Makkah" },
+  { id: 108, name: "Al-Kawthar", arabic: "الكوثر", verses: 3, pages: [602,602], type: "Makkah" },
+  { id: 109, name: "Al-Kafirun", arabic: "الكافرون", verses: 6, pages: [603,603], type: "Makkah" },
+  { id: 110, name: "An-Nasr", arabic: "النصر", verses: 3, pages: [603,603], type: "Madinah" },
+  { id: 111, name: "Al-Masad", arabic: "المسد", verses: 5, pages: [603,603], type: "Makkah" },
+  { id: 112, name: "Al-Ikhlas", arabic: "الإخلاص", verses: 4, pages: [604,604], type: "Makkah" },
+  { id: 113, name: "Al-Falaq", arabic: "الفلق", verses: 5, pages: [604,604], type: "Makkah" },
+  { id: 114, name: "An-Nas", arabic: "الناس", verses: 6, pages: [604,604], type: "Makkah" }
+];
+
+function getSurahByPage(page) {
+  for (const surah of surahNames) {
+    if (page >= surah.pages[0] && page <= surah.pages[1]) return surah;
+  }
+  return surahNames[0];
+}
+function getSurahStartPage(surahId) { return surahNames[surahId - 1].pages[0]; }
+
+// ---------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------
+document.addEventListener('DOMContentLoaded', () => {
+  buildSidebar();
+  bindControls();
+  bindSearch();
+  fetchTranslationResources();
+  updateFontSize();
+  loadPage(1);
+});
+
+function buildSidebar() {
+  const list = document.getElementById('surahList');
+  list.innerHTML = '';
+  surahNames.forEach(surah => {
+    const item = document.createElement('div');
+    item.className = 'surah-item';
+    item.dataset.id = surah.id;
+    item.dataset.search = (surah.name + ' ' + surah.arabic).toLowerCase();
+    item.innerHTML = `
+      <div class="surah-badge">${surah.id}</div>
+      <div class="surah-info">
+        <div class="surah-name-en">${surah.name}</div>
+        <div class="surah-meta">${surah.type} · ${surah.verses} verses · p.${surah.pages[0]}</div>
+      </div>
+      <div class="surah-name-ar">${surah.arabic}</div>
+    `;
+    item.addEventListener('click', () => {
+      loadSurah(surah.id);
+      if (window.innerWidth <= 980) document.getElementById('sidebar').classList.remove('open');
+    });
+    list.appendChild(item);
+  });
+}
+
+function bindControls() {
+  // Mobile sidebar toggle
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // Sidebar filter
+  document.getElementById('surahFilter').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.surah-item').forEach(item => {
+      item.style.display = item.dataset.search.includes(q) ? '' : 'none';
+    });
+  });
+
+  // Settings panel toggle
+  const settingsToggle = document.getElementById('settingsToggle');
+  const settingsPanel = document.getElementById('settingsPanel');
+  settingsToggle.addEventListener('click', () => {
+    settingsPanel.classList.toggle('open');
+    settingsToggle.classList.toggle('active');
+  });
+  document.addEventListener('click', (e) => {
+    if (!settingsPanel.contains(e.target) && !settingsToggle.contains(e.target)) {
+      settingsPanel.classList.remove('open');
+      settingsToggle.classList.remove('active');
+    }
+  });
+
+  // Font version
+  document.getElementById('fontVersion').addEventListener('change', (e) => {
+    currentState.fontVersion = e.target.value;
+    renderPage();
+  });
+
+  // Translation toggle
+  document.getElementById('translationToggle').addEventListener('change', (e) => {
+    currentState.showTranslation = e.target.checked;
+    renderPage();
+  });
+
+  // Translation source
+  document.getElementById('translationSelect').addEventListener('change', (e) => {
+    currentState.translationId = e.target.value;
+    renderPage();
+  });
+
+  // Pager
+  document.getElementById('goPageBtn').addEventListener('click', () => {
+    const page = parseInt(document.getElementById('pageInput').value);
+    if (page >= 1 && page <= 604) loadPage(page);
+  });
+  document.getElementById('pageInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      const page = parseInt(document.getElementById('pageInput').value);
+      if (page >= 1 && page <= 604) loadPage(page);
+    }
+  });
+  document.getElementById('prevPageBtn').addEventListener('click', () => {
+    if (currentState.page > 1) loadPage(currentState.page - 1);
+  });
+  document.getElementById('nextPageBtn').addEventListener('click', () => {
+    if (currentState.page < 604) loadPage(currentState.page + 1);
+  });
+
+  // Font size
+  document.getElementById('fontDecrease').addEventListener('click', () => {
+    if (currentState.fontSize > 16) { currentState.fontSize -= 2; updateFontSize(); }
+  });
+  document.getElementById('fontIncrease').addEventListener('click', () => {
+    if (currentState.fontSize < 56) { currentState.fontSize += 2; updateFontSize(); }
+  });
+}
+
+function updateFontSize() {
+  document.documentElement.style.setProperty('--font-size', currentState.fontSize + 'px');
+  document.getElementById('fontSizeLabel').textContent = currentState.fontSize + 'px';
+}
+
+// ---------------------------------------------------------------
+// Translation resources
+// ---------------------------------------------------------------
+async function fetchTranslationResources() {
+  const select = document.getElementById('translationSelect');
+  try {
+    const res = await fetch(`${API_BASE}/resources/translations?language=en`);
+    if (!res.ok) throw new Error('failed');
+    const data = await res.json();
+    const translations = (data.translations || [])
+      .filter(t => t.language_name === 'english')
+      .sort((a, b) => a.name.localeCompare(b.name));
+
+    select.innerHTML = '';
+    translations.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = `${t.name}${t.author_name ? ' — ' + t.author_name : ''}`;
+      select.appendChild(opt);
+    });
+
+    // Prefer Saheeh/Sahih International if available, else first English one
+    let preferred = translations.find(t => /sahih|saheeh/i.test(t.name));
+    currentState.translationId = (preferred || translations[0] || { id: 20 }).id.toString();
+    select.value = currentState.translationId;
+  } catch (err) {
+    console.warn('Could not load translation list:', err);
+    select.innerHTML = '<option value="20">Saheeh International</option>';
+    currentState.translationId = '20';
+  }
+  renderPage();
+}
+
+// ---------------------------------------------------------------
+// Fonts
+// ---------------------------------------------------------------
+function loadFallbackFont() {
+  if (currentState.loadedFonts.has('UthmanicHafs')) return;
+  const fontFace = new FontFace(
+    'UthmanicHafs',
+    `url('${CDN_BASE}/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2')`
+  );
+  fontFace.display = 'swap';
+  fontFace.load().then(() => {
+    document.fonts.add(fontFace);
+    currentState.loadedFonts.add('UthmanicHafs');
+  }).catch(err => console.warn('Fallback font load failed:', err));
+}
+
+async function loadPageFont(pageNumber, version) {
+  const fontName = `p${pageNumber}-${version}`;
+  if (currentState.loadedFonts.has(fontName)) return fontName;
+  try {
+    const pathVersion = FONT_PATH_VERSION[version] || version;
+    const fontUrl = `${CDN_BASE}/fonts/quran/hafs/${pathVersion}/woff2/p${pageNumber}.woff2`;
+    const fontFace = new FontFace(fontName, `url('${fontUrl}')`);
+    fontFace.display = 'block';
+    await fontFace.load();
+    document.fonts.add(fontFace);
+    currentState.loadedFonts.add(fontName);
+    return fontName;
+  } catch (err) {
+    console.warn(`Failed to load ${version} font for page ${pageNumber}:`, err);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------
+// Data fetching
+// ---------------------------------------------------------------
+async function fetchPageVerses(pageNumber) {
+  try {
+    const params = new URLSearchParams({
+      words: 'true',
+      word_fields: 'code_v1,code_v2,text_uthmani,line_number,page_number,char_type_name',
+      fields: 'text_uthmani'
+    });
+    if (currentState.translationId) params.set('translations', currentState.translationId);
+
+    const res = await fetch(`${API_BASE}/verses/by_page/${pageNumber}?${params.toString()}`);
+    if (!res.ok) throw new Error('API request failed');
+    const data = await res.json();
+    return data.verses || [];
+  } catch (err) {
+    console.error('Fetch error:', err);
+    return [];
+  }
+}
+
+function groupWordsByLine(verses) {
+  const lines = new Map();
+  verses.forEach(verse => {
+    if (!verse.words) return;
+    verse.words.forEach(word => {
+      const lineKey = word.line_number || 1;
+      if (!lines.has(lineKey)) lines.set(lineKey, []);
+      lines.get(lineKey).push({ ...word, verseKey: verse.verse_key });
+    });
+  });
+  return Array.from(lines.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([lineNumber, words]) => ({ lineNumber, words }));
+}
+
+function cleanTranslationText(html) {
+  if (!html) return '';
+  return html
+    .replace(/<sup[^>]*>.*?<\/sup>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// ---------------------------------------------------------------
+// Rendering — words & lines
+// ---------------------------------------------------------------
+function renderWord(word, version, isFontLoaded) {
+  const span = document.createElement('span');
+  const fontName = `p${word.page_number}-${version}`;
+  const codeField = version === 'qcf1' ? 'code_v1' : 'code_v2';
+
+  span.className = 'word';
+  span.dataset.page = word.page_number;
+  span.dataset.verseKey = word.verseKey;
+  span.dataset.position = word.position;
+  if (word.verseKey === currentState.highlightVerseKey) span.classList.add('highlight');
+
+  const tooltip = document.createElement('span');
+  tooltip.className = 'word-tooltip';
+  tooltip.textContent = `${word.text_uthmani || ''} (${word.verseKey})`;
+  span.appendChild(tooltip);
+
+  if (word.char_type_name === 'end') {
+    span.classList.add('verse-end');
+    span.style.fontFamily = 'UthmanicHafs, serif';
+    span.textContent = word.text_uthmani || '۝';
+  } else if (isFontLoaded && word[codeField]) {
+    span.style.fontFamily = fontName;
+    span.innerHTML = word[codeField];
+  } else {
+    span.classList.add('loading');
+    span.textContent = word.text_uthmani || '·';
+  }
+  return span;
+}
+
+function renderLine(lineData, version, loadedPages) {
+  const lineDiv = document.createElement('div');
+  lineDiv.className = 'mushaf-line';
+  lineDiv.dataset.lineNumber = lineData.lineNumber;
+  lineData.words.forEach(word => {
+    const isFontLoaded = loadedPages.has(word.page_number);
+    lineDiv.appendChild(renderWord(word, version, isFontLoaded));
+  });
+  return lineDiv;
+}
+
+// ---------------------------------------------------------------
+// Rendering — page
+// ---------------------------------------------------------------
+async function renderPage() {
+  const viewer = document.getElementById('pageViewer');
+  const version = currentState.fontVersion;
+
+  if (version === 'compare') {
+    renderComparison(viewer);
+    return;
+  }
+
+  viewer.innerHTML = `
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-text">Loading page ${currentState.page}…</div>
+    </div>
+  `;
+
+  loadFallbackFont();
+
+  const verses = await fetchPageVerses(currentState.page);
+  currentState.currentVerses = verses;
+
+  if (!verses.length) {
+    viewer.innerHTML = `
+      <div class="error-state">
+        <div class="error-icon">⚠️</div>
+        <div class="error-text">Couldn't load this page. The Quran.com API may be unavailable — try refreshing.</div>
+      </div>
+    `;
+    return;
+  }
+
+  const lines = groupWordsByLine(verses);
+  const pageNumbers = [...new Set(verses.flatMap(v => v.words?.map(w => w.page_number) || []))];
+
+  const pageDiv = document.createElement('div');
+  pageDiv.className = 'mushaf-page';
+  pageDiv.innerHTML = '<div class="corner-tl"></div><div class="corner-tr"></div><div class="corner-bl"></div><div class="corner-br"></div>';
+
+  const surah = getSurahByPage(currentState.page);
+  const isFirstPage = currentState.page === surah.pages[0];
+
+  if (isFirstPage) {
+    const headerDiv = document.createElement('div');
+    headerDiv.className = 'page-header-line';
+    headerDiv.innerHTML = `
+      <div class="surah-title">سُورَةُ ${surah.arabic}</div>
+      <div class="surah-title-sub">${surah.name} · ${surah.verses} Verses · ${surah.type}</div>
+    `;
+    pageDiv.appendChild(headerDiv);
+
+    if (surah.id !== 9) {
+      const bismillah = document.createElement('div');
+      bismillah.className = 'bismillah';
+      bismillah.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      pageDiv.appendChild(bismillah);
+    }
+  }
+
+  const loadedPages = new Set();
+  lines.forEach(lineData => pageDiv.appendChild(renderLine(lineData, version, loadedPages)));
+
+  const footer = document.createElement('div');
+  footer.className = 'page-footer';
+  footer.innerHTML = `<span class="footer-pill">Page ${currentState.page}</span> · ${version.toUpperCase()} · ${surah.name}`;
+  pageDiv.appendChild(footer);
+
+  viewer.innerHTML = '';
+  viewer.appendChild(pageDiv);
+
+  if (currentState.showTranslation) {
+    viewer.appendChild(renderTranslationPanel(verses));
+  }
+
+  // Load page fonts in background, then swap to glyphs
+  const fontPromises = pageNumbers.map(pn => loadPageFont(pn, version));
+  Promise.all(fontPromises).then(results => {
+    pageNumbers.forEach((pn, i) => { if (results[i]) loadedPages.add(pn); });
+
+    const codeField = version === 'qcf1' ? 'code_v1' : 'code_v2';
+    pageDiv.querySelectorAll('.word.loading').forEach(span => {
+      const page = parseInt(span.dataset.page);
+      const verseKey = span.dataset.verseKey;
+      const position = parseInt(span.dataset.position);
+      if (loadedPages.has(page)) {
+        span.classList.remove('loading');
+        span.style.fontFamily = `p${page}-${version}`;
+        const verse = verses.find(v => v.verse_key === verseKey);
+        const word = verse?.words?.find(w => w.position === position);
+        if (word && word[codeField]) span.innerHTML = word[codeField];
+      }
+    });
+  });
+
+  // Scroll to highlighted verse if any
+  if (currentState.highlightVerseKey) {
+    const target = pageDiv.querySelector(`.word[data-verse-key="${currentState.highlightVerseKey}"]`);
+    if (target) {
+      setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+      setTimeout(() => { currentState.highlightVerseKey = null; renderPage(); }, 2500);
+    }
+  }
+}
+
+function renderTranslationPanel(verses) {
+  const select = document.getElementById('translationSelect');
+  const sourceName = select.options[select.selectedIndex]?.textContent || '';
+
+  const panel = document.createElement('div');
+  panel.className = 'translation-panel';
+
+  const header = document.createElement('div');
+  header.className = 'translation-panel-header';
+  header.innerHTML = `
+    <span class="translation-panel-title">Translation</span>
+    <span class="translation-panel-source">${sourceName}</span>
+  `;
+  panel.appendChild(header);
+
+  verses.forEach(verse => {
+    const row = document.createElement('div');
+    row.className = 'translation-row';
+
+    const num = document.createElement('div');
+    num.className = 'translation-verse-num';
+    num.textContent = verse.verse_key;
+
+    const text = document.createElement('div');
+    text.className = 'translation-text';
+    const translation = verse.translations?.[0]?.text;
+    text.textContent = cleanTranslationText(translation) || 'Translation unavailable.';
+
+    row.appendChild(num);
+    row.appendChild(text);
+    panel.appendChild(row);
+  });
+
+  return panel;
+}
+
+// ---------------------------------------------------------------
+// Rendering — comparison mode
+// ---------------------------------------------------------------
+async function renderComparison(viewer) {
+  viewer.innerHTML = `
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <div class="loading-text">Loading comparison for page ${currentState.page}…</div>
+    </div>
+  `;
+
+  loadFallbackFont();
+  const verses = await fetchPageVerses(currentState.page);
+  currentState.currentVerses = verses;
+
+  if (!verses.length) {
+    viewer.innerHTML = `
+      <div class="error-state">
+        <div class="error-icon">⚠️</div>
+        <div class="error-text">Couldn't load this page for comparison.</div>
+      </div>
+    `;
+    return;
+  }
+
+  const lines = groupWordsByLine(verses);
+  const pageNumbers = [...new Set(verses.flatMap(v => v.words?.map(w => w.page_number) || []))];
+
+  const container = document.createElement('div');
+  container.className = 'comparison-container';
+  container.appendChild(createComparisonPanel('QCF1 (2005)', 'qcf1', lines, verses));
+  container.appendChild(createComparisonPanel('QCF2 (2013)', 'qcf2', lines, verses));
+
+  viewer.innerHTML = '';
+  viewer.appendChild(container);
+
+  if (currentState.showTranslation) {
+    viewer.appendChild(renderTranslationPanel(verses));
+  }
+
+  const allPromises = [];
+  pageNumbers.forEach(pn => {
+    allPromises.push(loadPageFont(pn, 'qcf1'));
+    allPromises.push(loadPageFont(pn, 'qcf2'));
+  });
+
+  Promise.all(allPromises).then(() => {
+    pageNumbers.forEach(pn => {
+      updatePanelWords('qcf1', pn, verses);
+      updatePanelWords('qcf2', pn, verses);
+    });
+  });
+}
+
+function createComparisonPanel(label, version, lines, verses) {
+  const panel = document.createElement('div');
+  panel.className = `comparison-page ${version}`;
+
+  const labelDiv = document.createElement('div');
+  labelDiv.className = 'comparison-label';
+  labelDiv.textContent = label;
+  panel.appendChild(labelDiv);
+
+  const surah = getSurahByPage(currentState.page);
+  const isFirstPage = currentState.page === surah.pages[0];
+  if (isFirstPage) {
+    const headerDiv = document.createElement('div');
+    headerDiv.className = 'page-header-line';
+    headerDiv.innerHTML = `
+      <div class="surah-title" style="font-size:1.5rem;">سُورَةُ ${surah.arabic}</div>
+      <div class="surah-title-sub">${surah.name} · ${surah.verses} Verses</div>
+    `;
+    panel.appendChild(headerDiv);
+
+    if (surah.id !== 9) {
+      const bismillah = document.createElement('div');
+      bismillah.className = 'bismillah';
+      bismillah.style.fontSize = '1.2rem';
+      bismillah.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      panel.appendChild(bismillah);
+    }
+  }
+
+  const loadedPages = new Set();
+  lines.forEach(lineData => panel.appendChild(renderLine(lineData, version, loadedPages)));
+
+  const footer = document.createElement('div');
+  footer.className = 'page-footer';
+  footer.innerHTML = `<span class="footer-pill">Page ${currentState.page}</span> · ${version.toUpperCase()}`;
+  panel.appendChild(footer);
+
+  return panel;
+}
+
+function updatePanelWords(version, pageNumber, verses) {
+  const codeField = version === 'qcf1' ? 'code_v1' : 'code_v2';
+  document.querySelectorAll(`.comparison-page.${version}`).forEach(panel => {
+    panel.querySelectorAll('.word.loading').forEach(span => {
+      const page = parseInt(span.dataset.page);
+      const verseKey = span.dataset.verseKey;
+      const position = parseInt(span.dataset.position);
+      if (page === pageNumber && currentState.loadedFonts.has(`p${page}-${version}`)) {
+        span.classList.remove('loading');
+        span.style.fontFamily = `p${page}-${version}`;
+        const verse = verses.find(v => v.verse_key === verseKey);
+        const word = verse?.words?.find(w => w.position === position);
+        if (word && word[codeField]) span.innerHTML = word[codeField];
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------
+// Navigation
+// ---------------------------------------------------------------
+function loadSurah(surahId) {
+  currentState.surah = surahId;
+  loadPage(getSurahStartPage(surahId));
+}
+
+function loadPage(page) {
+  currentState.page = page;
+  document.getElementById('pageInput').value = page;
+
+  const surah = getSurahByPage(page);
+  currentState.surah = surah.id;
+
+  document.querySelectorAll('.surah-item').forEach(item => {
+    item.classList.toggle('active', parseInt(item.dataset.id) === surah.id);
+  });
+
+  document.getElementById('pageInfo').innerHTML =
+    `Page <strong>${page}</strong> · <strong>${surah.name}</strong> <span class="surah-ar">${surah.arabic}</span>`;
+
+  renderPage();
+}
+
+// ---------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------
+let searchDebounce = null;
+
+function bindSearch() {
+  const input = document.getElementById('searchInput');
+  const clear = document.getElementById('searchClear');
+  const results = document.getElementById('searchResults');
+
+  input.addEventListener('input', () => {
+    clear.style.display = input.value ? 'block' : 'none';
+    clearTimeout(searchDebounce);
+    const q = input.value.trim();
+    if (!q) { results.classList.remove('open'); results.innerHTML = ''; return; }
+    searchDebounce = setTimeout(() => runSearch(q), 300);
+  });
+
+  input.addEventListener('focus', () => {
+    if (results.innerHTML) results.classList.add('open');
+  });
+
+  clear.addEventListener('click', () => {
+    input.value = '';
+    clear.style.display = 'none';
+    results.classList.remove('open');
+    results.innerHTML = '';
+    input.focus();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!results.contains(e.target) && e.target !== input) {
+      results.classList.remove('open');
+    }
+  });
+}
+
+async function runSearch(query) {
+  const results = document.getElementById('searchResults');
+  results.innerHTML = `<div class="search-empty">Searching…</div>`;
+  results.classList.add('open');
+
+  let html = '';
+
+  // 1) Surah name matches
+  const lowerQ = query.toLowerCase();
+  const surahMatches = surahNames.filter(s =>
+    s.name.toLowerCase().includes(lowerQ) || s.arabic.includes(query)
+  ).slice(0, 5);
+
+  // 2) verse key like "2:255"
+  const verseKeyMatch = query.match(/^\s*(\d{1,3})\s*[:.]\s*(\d{1,3})\s*$/);
+
+  // 3) page number like "145" (1-604) or surah number (1-114)
+  const numberMatch = query.match(/^\s*(\d{1,3})\s*$/);
+
+  if (surahMatches.length) {
+    html += `<div class="search-section-label">Surahs</div>`;
+    surahMatches.forEach(s => {
+      html += `
+        <div class="search-result-item" data-action="surah" data-id="${s.id}">
+          <div class="result-badge">${s.id}</div>
+          <div class="result-text">
+            <div class="result-title">${s.name} <span style="font-family:'UthmanicHafs',serif;">${s.arabic}</span></div>
+            <div class="result-meta">${s.type} · ${s.verses} verses · starts p.${s.pages[0]}</div>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  if (verseKeyMatch) {
+    const surahId = parseInt(verseKeyMatch[1]);
+    const ayah = parseInt(verseKeyMatch[2]);
+    if (surahId >= 1 && surahId <= 114 && ayah >= 1) {
+      html += `<div class="search-section-label">Go to verse</div>
+        <div class="search-result-item" data-action="verse" data-key="${surahId}:${ayah}">
+          <div class="result-badge">${surahId}:${ayah}</div>
+          <div class="result-text">
+            <div class="result-title">Jump to ${surahNames[surahId-1]?.name || 'Surah ' + surahId}, verse ${ayah}</div>
+            <div class="result-meta">Opens the Mushaf page containing this verse</div>
+          </div>
+        </div>`;
+    }
+  }
+
+  if (numberMatch) {
+    const n = parseInt(numberMatch[1]);
+    html += `<div class="search-section-label">Go to</div>`;
+    if (n >= 1 && n <= 604) {
+      html += `
+        <div class="search-result-item" data-action="page" data-page="${n}">
+          <div class="result-badge">${n}</div>
+          <div class="result-text">
+            <div class="result-title">Page ${n}</div>
+            <div class="result-meta">${getSurahByPage(n).name}</div>
+          </div>
+        </div>`;
+    }
+    if (n >= 1 && n <= 114) {
+      html += `
+        <div class="search-result-item" data-action="surah" data-id="${n}">
+          <div class="result-badge">${n}</div>
+          <div class="result-text">
+            <div class="result-title">Surah ${n}: ${surahNames[n-1].name}</div>
+            <div class="result-meta">${surahNames[n-1].arabic}</div>
+          </div>
+        </div>`;
+    }
+  }
+
+  // 4) translation text search via API (skip for pure numeric / verse-key queries)
+  let translationHtml = '';
+  if (!verseKeyMatch && !numberMatch && query.length >= 2) {
+    try {
+      const params = new URLSearchParams({ q: query, size: '5', page: '1' });
+      const res = await fetch(`${API_BASE}/search?${params.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        const hits = data.search?.results || [];
+        if (hits.length) {
+          translationHtml += `<div class="search-section-label">In translations</div>`;
+          hits.forEach(hit => {
+            const snippet = cleanTranslationText(hit.translations?.[0]?.text) || '';
+            translationHtml += `
+              <div class="search-result-item" data-action="verse" data-key="${hit.verse_key}">
+                <div class="result-badge">${hit.verse_key}</div>
+                <div class="result-text">
+                  <div class="result-title">${getSurahByPage ? (surahNames[parseInt(hit.verse_key)-1]?.name || '') : ''}</div>
+                  <div class="result-snippet">${snippet}</div>
+                </div>
+              </div>`;
+          });
+        }
+      }
+    } catch (err) {
+      console.warn('Search API error:', err);
+    }
+  }
+
+  html += translationHtml;
+
+  if (!html) {
+    html = `<div class="search-empty">No matches for "${query}"</div>`;
+  }
+
+  results.innerHTML = html;
+  results.classList.add('open');
+
+  results.querySelectorAll('.search-result-item').forEach(item => {
+    item.addEventListener('click', () => handleSearchResultClick(item, query));
+  });
+}
+
+async function handleSearchResultClick(item, query) {
+  const action = item.dataset.action;
+  const results = document.getElementById('searchResults');
+
+  if (action === 'surah') {
+    loadSurah(parseInt(item.dataset.id));
+  } else if (action === 'page') {
+    loadPage(parseInt(item.dataset.page));
+  } else if (action === 'verse') {
+    const key = item.dataset.key;
+    results.innerHTML = `<div class="search-empty">Opening ${key}…</div>`;
+    try {
+      const res = await fetch(`${API_BASE}/verses/by_key/${key}?fields=page_number`);
+      const data = await res.json();
+      const page = data.verse?.page_number;
+      currentState.highlightVerseKey = key;
+      if (page) {
+        loadPage(page);
+      } else {
+        const surahId = parseInt(key.split(':')[0]);
+        loadSurah(surahId);
+      }
+    } catch (err) {
+      console.warn('Verse lookup failed:', err);
+    }
+  }
+
+  results.classList.remove('open');
+  document.getElementById('searchInput').blur();
+}
+</script>
+</body>
+</html>
